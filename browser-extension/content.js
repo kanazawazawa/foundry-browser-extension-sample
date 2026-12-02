@@ -1,9 +1,4 @@
 (() => {
-  if (window.__foundryFormCopilotInjected) {
-    return;
-  }
-  window.__foundryFormCopilotInjected = true;
-
   // AI自動入力時のハイライト演出用スタイルを注入
   function ensureHighlightStyle() {
     if (document.getElementById("foundry-copilot-highlight-style")) return;
@@ -342,22 +337,8 @@
     };
   }
 
-  chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
-    if (msg?.type === "SCAN_FORM") {
-      try {
-        sendResponse({ ok: true, ...scanPageForm() });
-      } catch (err) {
-        sendResponse({ ok: false, error: String(err) });
-      }
-      return false;
-    }
-
-    if (msg?.type === "APPLY_VALUES") {
-      applyFieldValues(msg.fieldValues)
-        .then((res) => sendResponse({ ok: true, ...res }))
-        .catch((err) => sendResponse({ ok: false, error: String(err) }));
-      return true; // 非同期レスポンス
-    }
-    return false;
-  });
+  window.__foundryFormCopilotApi = {
+    scanPageForm,
+    applyFieldValues,
+  };
 })();

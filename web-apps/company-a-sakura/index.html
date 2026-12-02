@@ -239,7 +239,7 @@
     <div class="summary-banner">
       <div>
         <h1>国内・海外出張 事前申請フォーム</h1>
-        <p>社内規定（<a href="/manual" target="_blank" rel="noopener noreferrer" style="color:#be185d;font-weight:600;">SKR-FIN-2026-04 マニュアルを表示</a>）に基づき申請内容を入力してください。</p>
+        <p>社内旅費規程（<a href="/manual" target="_blank" rel="noopener noreferrer" style="color:#be185d;font-weight:600;">SKR-FIN-2026-05 国内旅費規程を開く</a>）に基づき申請内容を入力してください。</p>
       </div>
       <div class="total-box">
         <div class="lbl">概算申請合計（自動集計）</div>
@@ -252,16 +252,16 @@
         <h2 class="card-title">📌 基本スケジュール・訪問先</h2>
         <div class="grid-2">
           <div class="field">
-            <label class="field-label" for="tripTitle">申請タイトル（件名）<span class="req">*必須</span></label>
-            <input type="text" id="tripTitle" name="tripTitle" required placeholder="例：【出張申請】関西支社・大阪出張（YYYY/MM/DD）" />
+            <label class="field-label" for="tripTitle">申請件名<span class="req">*必須</span></label>
+            <input type="text" id="tripTitle" name="tripTitle" required placeholder="例：山形地区 取引先訪問・現地打合せ" />
           </div>
           <div class="field">
             <label class="field-label" for="expenseCategory">申請区分<span class="req">*必須</span></label>
             <select id="expenseCategory" name="expenseCategory" required>
               <option value="">-- 選択してください --</option>
               <option value="domestic_day">国内出張（日帰り）</option>
-              <option value="domestic_stay">国内出張（宿泊あり）</option>
-              <option value="local_transport">近距離交通費精算</option>
+              <option value="domestic_stay">国内出張（宿泊を伴う出張）</option>
+              <option value="local_transport">近距離外出・交通費精算（片道100km未満）</option>
               <option value="overseas">海外出張</option>
             </select>
           </div>
@@ -280,43 +280,36 @@
 
         <div class="grid-2">
           <div class="field">
-            <label class="field-label" for="originStation">出発駅・空港<span class="req">*必須</span></label>
-            <input type="text" id="originStation" name="originStation" required placeholder="例：品川駅 / 羽田空港" />
+            <label class="field-label" for="destination">出張先・訪問先（都市・取引先／拠点名）<span class="req">*必須</span></label>
+            <input type="text" id="destination" name="destination" required placeholder="例：山形県山形市 ／ 大阪市北区（関西支社）" />
           </div>
           <div class="field">
-            <label class="field-label" for="destinationArea">訪問先エリア・拠点<span class="req">*必須</span></label>
-            <select id="destinationArea" name="destinationArea" required>
-              <option value="">-- 選択してください --</option>
-              <option value="osaka_branch">関西支社・梅田（大阪）</option>
-              <option value="nagoya_office">中部営業所・栄（名古屋）</option>
-              <option value="fukuoka_hub">九州ハブ・博多（福岡）</option>
-              <option value="sapporo_office">北海道営業所・札幌</option>
-              <option value="other_client">その他取引先</option>
-            </select>
+            <label class="field-label" for="routeSummary">利用経路（発着駅・空港・路線）<span class="req">*必須</span></label>
+            <input type="text" id="routeSummary" name="routeSummary" required placeholder="例：東京駅 ⇔ 山形駅（山形新幹線） ／ 羽田空港 ⇔ 福岡空港" />
           </div>
         </div>
       </section>
 
       <section class="card">
-        <h2 class="card-title">🚄 交通手段・概算費用・プロジェクト</h2>
+        <h2 class="card-title">🚄 交通機関・概算費用・予算コード</h2>
         <div class="field">
-          <label class="field-label">主要交通手段<span class="req">*必須</span></label>
-          <div class="radio-group" role="radiogroup" aria-label="主要交通手段">
+          <label class="field-label">主要交通機関<span class="req">*必須</span></label>
+          <div class="radio-group" role="radiogroup" aria-label="主要交通機関">
             <label class="radio-card">
               <input type="radio" name="transportMode" value="shinkansen_reserved" />
-              新幹線・普通車指定席
+              新幹線・特急（普通車指定席）
             </label>
             <label class="radio-card">
               <input type="radio" name="transportMode" value="shinkansen_green" />
-              新幹線・グリーン車（役員特例）
+              新幹線・グリーン車（役員・本部長）
             </label>
             <label class="radio-card">
               <input type="radio" name="transportMode" value="flight_economy" />
-              航空機・エコノミー
+              航空機（普通席・エコノミー）
             </label>
             <label class="radio-card">
-              <input type="radio" name="transportMode" value="express_train" />
-              在来線特急・その他
+              <input type="radio" name="transportMode" value="local_rail_bus" />
+              在来線・一般交通機関・レンタカー
             </label>
           </div>
         </div>
@@ -324,44 +317,44 @@
         <div class="field">
           <label class="check-row" for="useExReservation">
             <input type="checkbox" id="useExReservation" name="useExReservation" />
-            <span>EX予約法人カードを利用する（東海道・山陽新幹線利用時）</span>
+            <span>法人EX予約カードを利用する（東海道・山陽・九州新幹線区間のみ）</span>
           </label>
         </div>
 
         <div class="grid-3">
           <div class="field">
-            <label class="field-label" for="roundTripFare">往復交通費見積（円）<span class="req">*必須</span></label>
-            <input type="number" id="roundTripFare" name="roundTripFare" min="0" step="10" placeholder="0" required />
+            <label class="field-label" for="roundTripFare">往復交通費概算（円）<span class="req">*必須</span></label>
+            <input type="number" id="roundTripFare" name="roundTripFare" min="0" step="1" placeholder="0" required />
           </div>
           <div class="field">
             <label class="field-label" for="dailyAllowance">出張日当合計（円）<span class="req">*必須</span></label>
-            <input type="number" id="dailyAllowance" name="dailyAllowance" min="0" step="100" placeholder="0" required />
+            <input type="number" id="dailyAllowance" name="dailyAllowance" min="0" step="1" placeholder="0" required />
           </div>
           <div class="field">
-            <label class="field-label" for="hotelFee">宿泊費見積合計（円）<span class="req">*必須</span></label>
-            <input type="number" id="hotelFee" name="hotelFee" min="0" step="100" placeholder="0" required />
+            <label class="field-label" for="hotelFee">宿泊費概算合計（円）<span class="req">*必須</span></label>
+            <input type="number" id="hotelFee" name="hotelFee" min="0" step="1" placeholder="0" required />
           </div>
         </div>
 
         <div class="grid-2">
           <div class="field">
-            <label class="field-label" for="projectCode">負担プロジェクトコード<span class="req">*必須</span></label>
-            <input type="text" id="projectCode" name="projectCode" required placeholder="例：SKR-GEN-2026" />
+            <label class="field-label" for="projectCode">負担予算・プロジェクトコード<span class="req">*必須</span></label>
+            <input type="text" id="projectCode" name="projectCode" required placeholder="社内旅費規程のコードを参照" />
           </div>
           <div class="field" style="display:flex;align-items:flex-end;">
             <label class="check-row" for="urgentFlag" style="width:100%;">
               <input type="checkbox" id="urgentFlag" name="urgentFlag" />
-              <span>⚡ 直前申請（出発3営業日以内・迅速承認依頼）</span>
+              <span>⚡ 直前申請（出発3日以内・迅速承認依頼）</span>
             </label>
           </div>
         </div>
       </section>
 
       <section class="card">
-        <h2 class="card-title">📝 出張目的・備考メモ</h2>
+        <h2 class="card-title">📝 出張目的・業務内容・備考</h2>
         <div class="field">
-          <label class="field-label" for="purposeMemo">出張目的・移動経路・備考メモ<span class="req">*必須</span></label>
-          <textarea id="purposeMemo" name="purposeMemo" rows="3" required placeholder="訪問先、移動経路、規定準拠メモを入力してください"></textarea>
+          <label class="field-label" for="purposeMemo">出張目的・訪問内容・積算メモ<span class="req">*必須</span></label>
+          <textarea id="purposeMemo" name="purposeMemo" rows="3" required placeholder="出張の目的、訪問先、概算費用の内訳・特記事項を入力してください"></textarea>
         </div>
       </section>
 

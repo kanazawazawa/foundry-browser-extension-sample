@@ -11,7 +11,7 @@
     <div class="sp-brand">
       <img src="icons/icon48.png" alt="" class="sp-logo" />
       <div>
-        <div class="sp-title">Foundry Form Copilot <span class="edition-tag">Entra ID</span></div>
+        <div class="sp-title">Foundry Form Copilot <span class="edition-tag">Entra ID v1.2</span></div>
         <div class="sp-subtitle" id="projectStatusText">認証状態を確認中...</div>
       </div>
     </div>
@@ -94,7 +94,7 @@
     <div class="welcome-card">
       <div class="welcome-title">業務画面 AI 支援（Entra Easy Auth + Work IQ）</div>
       <p>
-        サインイン中ユーザーの権限で <strong>Work IQ（予定表・メール）</strong> と <strong>File Search（社内規程・手引）</strong> を参照し、開いている業務画面への起票を支援します。
+        サインイン中ユーザーの権限で <strong>Work IQ（予定表・メール）</strong> と <strong>File Search（社内規程・手引）</strong> を参照し、開いている業務画面への起票を支援します。出張依頼票や見積書などの <strong>PDF・画像・テキスト添付</strong>（ドラッグ＆ドロップ / <code>Ctrl+V</code> 画像貼付）にも対応しています。
       </p>
       <div class="chips-label">入力例（クリックで入力欄へ）：</div>
       <div class="chips">
@@ -106,22 +106,41 @@
     </div>
   </main>
 
-  <footer class="composer">
+  <footer id="composerFooter" class="composer">
     <div class="composer-toolbar">
-      <span id="convBadge" class="conv-badge">新規会話</span>
+      <div class="toolbar-left">
+        <span id="convBadge" class="conv-badge">新規会話</span>
+        <button
+          type="button"
+          id="attachFileBtn"
+          class="attach-btn"
+          title="PDF・画像・テキスト系ファイルを添付（ドラッグ＆ドロップ / Ctrl+V も可）"
+        >
+          📎 ファイル添付
+        </button>
+        <input
+          type="file"
+          id="fileInput"
+          multiple
+          accept=".pdf,image/png,image/jpeg,image/webp,image/gif,.txt,.csv,.tsv,.md,.json,.html,.xml,.eml"
+          hidden
+        />
+      </div>
       <button id="resetConvBtn" class="text-btn">🗑 会話をリセット</button>
     </div>
+    <div id="attachmentList" class="attachment-list hidden"></div>
     <form id="chatForm" class="composer-row">
       <textarea
         id="promptInput"
         rows="2"
-        placeholder="例：明日、大阪へ出張します（Enterで送信 / Shift+Enterで改行）"
+        placeholder="例：明日、大阪へ出張します ／ 📎PDF・画像を添付してそのまま送信も可"
       ></textarea>
       <button type="submit" id="sendBtn" class="send-btn">送信</button>
     </form>
   </footer>
 
   <script src="target-guard.js"></script>
+  <script src="attachment-helper.js"></script>
   <script src="sidepanel.js"></script>
 </body>
 </html>

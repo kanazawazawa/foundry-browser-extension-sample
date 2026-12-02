@@ -11,7 +11,7 @@
     <div class="sp-brand">
       <img src="icons/icon48.png" alt="" class="sp-logo" />
       <div>
-        <div class="sp-title">Foundry Form Copilot</div>
+        <div class="sp-title">Foundry Form Copilot <span class="version-tag">v1.2</span></div>
         <div class="sp-subtitle" id="projectStatusText">接続確認中...</div>
       </div>
     </div>
@@ -59,7 +59,7 @@
     <div class="welcome-card">
       <div class="welcome-title">社内規程に基づく業務画面 AI 支援</div>
       <p>
-        開いている業務画面の項目を解析し、選択中の <strong>Foundry Agent（File Search）</strong> に登録されたマニュアル・社内規程に沿って起票内容を構成します。
+        開いている業務画面の項目を解析し、選択中の <strong>Foundry Agent（File Search）</strong> に登録されたマニュアル・社内規程に沿って起票内容を構成します。出張依頼票や見積書などの <strong>PDF・画像・テキスト添付</strong>（ドラッグ＆ドロップ / <code>Ctrl+V</code> 画像貼付）にも対応しています。
       </p>
       <div class="chips-label">入力例（クリックで入力欄へ）：</div>
       <div class="chips">
@@ -71,22 +71,41 @@
     </div>
   </main>
 
-  <footer class="composer">
+  <footer id="composerFooter" class="composer">
     <div class="composer-toolbar">
-      <span id="convBadge" class="conv-badge">新規会話</span>
+      <div class="toolbar-left">
+        <span id="convBadge" class="conv-badge">新規会話</span>
+        <button
+          type="button"
+          id="attachFileBtn"
+          class="attach-btn"
+          title="PDF・画像・テキスト系ファイルを添付（ドラッグ＆ドロップ / Ctrl+V も可）"
+        >
+          📎 ファイル添付
+        </button>
+        <input
+          type="file"
+          id="fileInput"
+          multiple
+          accept=".pdf,image/png,image/jpeg,image/webp,image/gif,.txt,.csv,.tsv,.md,.json,.html,.xml,.eml"
+          hidden
+        />
+      </div>
       <button id="resetConvBtn" class="text-btn">🗑 会話をリセット</button>
     </div>
+    <div id="attachmentList" class="attachment-list hidden"></div>
     <form id="chatForm" class="composer-row">
       <textarea
         id="promptInput"
         rows="2"
-        placeholder="例：明日、大阪へ出張します（Enterで送信 / Shift+Enterで改行）"
+        placeholder="例：明日、大阪へ出張します ／ 📎PDF・画像を添付してそのまま送信も可"
       ></textarea>
       <button type="submit" id="sendBtn" class="send-btn">送信</button>
     </form>
   </footer>
 
   <script src="target-guard.js"></script>
+  <script src="attachment-helper.js"></script>
   <script src="sidepanel.js"></script>
 </body>
 </html>

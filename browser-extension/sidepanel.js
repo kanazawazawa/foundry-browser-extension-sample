@@ -1,11 +1,18 @@
 const DEFAULT_BRIDGE_URL = "http://127.0.0.1:8765";
 const { DEFAULT_ALLOWED_TARGET_ORIGINS, normalizeAllowedOrigins, isAllowedTargetUrl } =
   globalThis.FoundryTargetGuard;
+const {
+  formatFileSize,
+  getAttachmentIcon,
+  validateAttachmentCandidate,
+  readFileAsAttachment,
+} = globalThis.FoundryAttachmentHelper;
 
 let bridgeUrl = DEFAULT_BRIDGE_URL;
 let demoKey = "";
 let allowedTargetOrigins = [...DEFAULT_ALLOWED_TARGET_ORIGINS];
 let agentsList = [];
+let pendingAttachments = [];
 let isSubmitting = false;
 let currentScan = { pageContext: null, formFields: [], tabId: null, allowed: false, url: "" };
 const conversationMap = new Map();
@@ -24,23 +31,100 @@ const tabSummaryText = document.getElementById("tabSummaryText");
 const rescanBtn = document.getElementById("rescanBtn");
 const fieldsPreviewList = document.getElementById("fieldsPreviewList");
 const chatContainer = document.getElementById("chatContainer");
+const composerFooter = document.getElementById("composerFooter");
 const convBadge = document.getElementById("convBadge");
+const attachFileBtn = document.getElementById("attachFileBtn");
+const fileInput = document.getElementById("fileInput");
+const attachmentList = document.getElementById("attachmentList");
 const resetConvBtn = document.getElementById("resetConvBtn");
 const chatForm = document.getElementById("chatForm");
 const promptInput = document.getElementById("promptInput");
 const sendBtn = document.getElementById("sendBtn");
 
 const DEFAULT_PROMPT_PLACEHOLDER = promptInput.placeholder;
+const ATTACHED_PROMPT_PLACEHOLDER =
+  "補足指示があれば入力（空欄のまま送信すると添付内容から自動入力します）";
+const SCAN_ERROR_PROMPT_PLACEHOLDER =
+  "⚠️ 業務アプリのタブを再読み込み（F5）して「再スキャン」を押してください";
 const BLOCKED_PROMPT_PLACEHOLDER = "🔒 許可された業務アプリのタブを開くと入力できます";
 
 function updateComposerAvailability() {
   const blocked = !currentScan.allowed;
-  promptInput.disabled = blocked;
-  promptInput.placeholder = blocked ? BLOCKED_PROMPT_PLACEHOLDER : DEFAULT_PROMPT_PLACEHOLDER;
-  sendBtn.disabled = blocked || isSubmitting;
+  const scanFailed = Boolean(currentScan.scanError);
+  const unavailable = blocked || scanFailed;
+  promptInput.disabled = unavailable;
+  attachFileBtn.disabled = unavailable || isSubmitting;
+  if (blocked) {
+    promptInput.placeholder = BLOCKED_PROMPT_PLACEHOLDER;
+  } else if (scanFailed) {
+    promptInput.placeholder = SCAN_ERROR_PROMPT_PLACEHOLDER;
+  } else if (pendingAttachments.length > 0) {
+    promptInput.placeholder = ATTACHED_PROMPT_PLACEHOLDER;
+  } else {
+    promptInput.placeholder = DEFAULT_PROMPT_PLACEHOLDER;
+  }
+  sendBtn.disabled = unavailable || isSubmitting;
   document.querySelectorAll(".chip").forEach((chip) => {
-    chip.disabled = blocked;
+    chip.disabled = unavailable;
   });
+}
+
+function renderAttachmentList() {
+  attachmentList.replaceChildren();
+  if (pendingAttachments.length === 0) {
+    attachmentList.classList.add("hidden");
+    updateComposerAvailability();
+    return;
+  }
+  attachmentList.classList.remove("hidden");
+  for (const att of pendingAttachments) {
+    const chip = document.createElement("div");
+    chip.className = "attachment-chip";
+
+    const icon = document.createElement("span");
+    icon.textContent = getAttachmentIcon(att.filename, att.contentType);
+
+    const name = document.createElement("span");
+    name.className = "attachment-chip-name";
+    name.title = att.filename;
+    name.textContent = att.filename;
+
+    const size = document.createElement("span");
+    size.className = "attachment-chip-size";
+    size.textContent = `(${formatFileSize(att.size)})`;
+
+    const removeBtn = document.createElement("button");
+    removeBtn.type = "button";
+    removeBtn.className = "attachment-remove";
+    removeBtn.title = "添付を解除";
+    removeBtn.textContent = "✕";
+    removeBtn.addEventListener("click", () => {
+      pendingAttachments = pendingAttachments.filter((item) => item.id !== att.id);
+      renderAttachmentList();
+    });
+
+    chip.append(icon, name, size, removeBtn);
+    attachmentList.appendChild(chip);
+  }
+  updateComposerAvailability();
+}
+
+async function addAttachmentFiles(fileList) {
+  const files = Array.from(fileList || []);
+  for (const file of files) {
+    const check = validateAttachmentCandidate(file, pendingAttachments);
+    if (!check.ok) {
+      appendErrorCard(check.error);
+      continue;
+    }
+    try {
+      const encoded = await readFileAsAttachment(file);
+      pendingAttachments.push(encoded);
+    } catch (err) {
+      appendErrorCard(err.message || String(err));
+    }
+  }
+  renderAttachmentList();
 }
 
 function getLocalDatePayload() {
@@ -204,28 +288,63 @@ async function fetchHealthAndAgents(preferredAgent = "") {
 }
 
 async function sendMessageToActiveTab(tabId, payload) {
-  try {
-    return await chrome.tabs.sendMessage(tabId, payload);
-  } catch (_firstErr) {
-    // 拡張機能ロード前から開いていたタブにも即座に content.js を動的注入して再試行
-    await chrome.scripting.executeScript({
-      target: { tabId },
-      files: ["content.js"],
-    });
-    return await chrome.tabs.sendMessage(tabId, payload);
-  }
+  await chrome.scripting.executeScript({
+    target: { tabId },
+    files: ["content.js"],
+  });
+  const [execRes] = await chrome.scripting.executeScript({
+    target: { tabId },
+    func: (msg) => {
+      const api = window.__foundryFormCopilotApi;
+      if (!api) {
+        return { ok: false, error: "フォーム解析スクリプトの初期化に失敗しました" };
+      }
+      if (msg?.type === "SCAN_FORM") {
+        try {
+          return { ok: true, ...api.scanPageForm() };
+        } catch (err) {
+          return { ok: false, error: String(err) };
+        }
+      }
+      if (msg?.type === "APPLY_VALUES") {
+        return api
+          .applyFieldValues(msg.fieldValues)
+          .then((res) => ({ ok: true, ...res }))
+          .catch((err) => ({ ok: false, error: String(err) }));
+      }
+      return { ok: false, error: "Unsupported message type" };
+    },
+    args: [payload],
+  });
+  return execRes?.result;
+}
+
+async function getCurrentWindowActiveTab() {
+  const currentTabs = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (currentTabs.length > 0) return currentTabs[0];
+  const fallbackTabs = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+  return fallbackTabs[0] || null;
 }
 
 async function scanActiveTab() {
+  let allowedTab = false;
+  let activeTabId = null;
+  let activeTabUrl = "";
   try {
-    const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-    if (!tab || !tab.id || !isAllowedTargetUrl(tab.url, allowedTargetOrigins, bridgeUrl)) {
+    const tab = await getCurrentWindowActiveTab();
+    activeTabId = tab?.id || null;
+    activeTabUrl = tab?.url || "";
+    allowedTab = Boolean(
+      tab && tab.id && isAllowedTargetUrl(tab.url, allowedTargetOrigins, bridgeUrl)
+    );
+    if (!allowedTab) {
       currentScan = {
         pageContext: null,
         formFields: [],
-        tabId: tab?.id || null,
+        tabId: activeTabId,
         allowed: false,
-        url: tab?.url || "",
+        scanError: false,
+        url: activeTabUrl,
       };
       tabScanDot.className = "dot blocked";
       tabSummaryText.textContent = "🔒 許可対象外のサイト（操作ブロック中）";
@@ -234,6 +353,12 @@ async function scanActiveTab() {
       );
       updateComposerAvailability();
       updateConvBadge();
+      return currentScan;
+    }
+
+    if (tab.status === "loading") {
+      tabScanDot.className = "dot warn";
+      tabSummaryText.textContent = "ページの読み込み完了を待機中...";
       return currentScan;
     }
 
@@ -247,6 +372,7 @@ async function scanActiveTab() {
       pageContext: res.pageContext,
       formFields: res.formFields || [],
       allowed: true,
+      scanError: false,
       url: tab.url || "",
     };
 
@@ -264,19 +390,72 @@ async function scanActiveTab() {
     updateConvBadge();
     return currentScan;
   } catch (err) {
-    currentScan = { pageContext: null, formFields: [], tabId: null, allowed: false, url: "" };
+    const errText = String(err?.message || err);
+    currentScan = {
+      pageContext: null,
+      formFields: [],
+      tabId: activeTabId,
+      allowed: allowedTab,
+      scanError: true,
+      url: activeTabUrl,
+    };
     tabScanDot.className = "dot warn";
-    tabSummaryText.textContent = "このタブのフォームを解析できません";
-    setPreviewMessage(String(err));
+    const isPermissionWithheld =
+      allowedTab && /Cannot access contents of url|must request permission/i.test(errText);
+    if (isPermissionWithheld && activeTabUrl) {
+      tabSummaryText.textContent = "🔒 Edge側でサイトアクセスが保留されています";
+      const li = document.createElement("li");
+      li.textContent =
+        "Edgeの拡張機能設定でこのサイトへのアクセスがオフ（「クリックされたとき」等）になっています。 ";
+      const grantBtn = document.createElement("button");
+      grantBtn.type = "button";
+      grantBtn.className = "small-btn perm-grant-btn";
+      grantBtn.textContent = "🔓 このサイトでのアクセスを許可する";
+      grantBtn.addEventListener("click", async () => {
+        try {
+          const originPattern = `${new URL(activeTabUrl).origin}/*`;
+          const granted = await chrome.permissions.request({ origins: [originPattern] });
+          if (granted) {
+            await scanActiveTab();
+          }
+        } catch (permErr) {
+          setPreviewMessage(String(permErr));
+        }
+      });
+      li.appendChild(document.createElement("br"));
+      li.appendChild(grantBtn);
+      fieldsPreviewList.replaceChildren(li);
+      document.getElementById("fieldsPreviewBox").open = true;
+    } else {
+      tabSummaryText.textContent = `フォーム解析エラー: ${errText.slice(0, 40)}`;
+      setPreviewMessage(errText);
+      document.getElementById("fieldsPreviewBox").open = true;
+    }
     updateComposerAvailability();
     return currentScan;
   }
 }
 
-function appendUserBubble(text) {
+function appendUserBubble(text, attachments = []) {
   const div = document.createElement("div");
   div.className = "msg-user";
-  div.textContent = text;
+
+  if (attachments.length > 0) {
+    const attWrap = document.createElement("div");
+    attWrap.className = "user-attachments";
+    for (const att of attachments) {
+      const pill = document.createElement("span");
+      pill.className = "user-attachment-pill";
+      pill.textContent = `${getAttachmentIcon(att.filename, att.contentType)} ${att.filename}`;
+      attWrap.appendChild(pill);
+    }
+    div.appendChild(attWrap);
+  }
+
+  const textEl = document.createElement("div");
+  textEl.textContent = text || "添付ファイルから自動入力を依頼";
+  div.appendChild(textEl);
+
   chatContainer.appendChild(div);
   chatContainer.scrollTop = chatContainer.scrollHeight;
 }
@@ -304,6 +483,25 @@ function appendErrorCard(message) {
   chatContainer.scrollTop = chatContainer.scrollHeight;
 }
 
+function isSafeHttpsUrl(rawUrl) {
+  if (typeof rawUrl !== "string") return false;
+  try {
+    return new URL(rawUrl).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+function getWorkIqSourceIcon(sourceType) {
+  const s = String(sourceType || "");
+  if (s.includes("予定")) return "📅";
+  if (s.includes("メール") || s === "Outlook") return "📧";
+  if (s.includes("Teams")) return "💬";
+  if (s.includes("SharePoint")) return "📘";
+  if (s.includes("OneDrive")) return "📁";
+  return "🔗";
+}
+
 function appendAgentResponseCard(apiRes, fillRes) {
   const card = document.createElement("div");
   card.className = "msg-agent";
@@ -316,6 +514,20 @@ function appendAgentResponseCard(apiRes, fillRes) {
   agentPill.className = "pill agent";
   agentPill.textContent = `🤖 ${apiRes.agentName}`;
   badgeRow.appendChild(agentPill);
+
+  if (apiRes.usedWorkIq) {
+    const wiqPill = document.createElement("span");
+    wiqPill.className = "pill attachment";
+    wiqPill.textContent = "🧠 Work IQ (M365) 参照済";
+    badgeRow.appendChild(wiqPill);
+  }
+
+  if (Array.isArray(apiRes.attachedFiles) && apiRes.attachedFiles.length > 0) {
+    const attPill = document.createElement("span");
+    attPill.className = "pill attachment";
+    attPill.textContent = `📎 添付読取: ${apiRes.attachedFiles.join(", ")}`;
+    badgeRow.appendChild(attPill);
+  }
 
   if (apiRes.usedFileSearch) {
     const fsPill = document.createElement("span");
@@ -341,6 +553,47 @@ function appendAgentResponseCard(apiRes, fillRes) {
   summaryEl.className = "agent-summary";
   summaryEl.textContent = apiRes.summary;
   card.appendChild(summaryEl);
+
+  // Work IQ 参照リンク（ローカル開発モードで利用時）
+  if (Array.isArray(apiRes.workIqSources) && apiRes.workIqSources.length > 0) {
+    const wiqBox = document.createElement("div");
+    wiqBox.className = "workiq-sources-box";
+
+    const wiqTitle = document.createElement("div");
+    wiqTitle.className = "workiq-sources-title";
+    wiqTitle.textContent = "🔗 Work IQ で参照した Microsoft 365 情報源";
+    wiqBox.appendChild(wiqTitle);
+
+    const wiqList = document.createElement("ul");
+    wiqList.className = "workiq-sources-list";
+    for (const src of apiRes.workIqSources) {
+      const li = document.createElement("li");
+      li.className = "workiq-source-item";
+
+      const tag = document.createElement("span");
+      tag.className = "workiq-source-tag";
+      const typeLabel = src.sourceType || "Microsoft 365";
+      tag.textContent = `${getWorkIqSourceIcon(typeLabel)} ${typeLabel}`;
+      li.appendChild(tag);
+
+      if (isSafeHttpsUrl(src.url)) {
+        const link = document.createElement("a");
+        link.className = "workiq-source-link";
+        link.href = src.url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = `${src.title || src.url} ↗`;
+        li.appendChild(link);
+      } else {
+        const span = document.createElement("span");
+        span.textContent = src.title || "";
+        li.appendChild(span);
+      }
+      wiqList.appendChild(li);
+    }
+    wiqBox.appendChild(wiqList);
+    card.appendChild(wiqBox);
+  }
 
   // 適用された規定ルール
   if (Array.isArray(apiRes.appliedRules) && apiRes.appliedRules.length > 0) {
@@ -392,15 +645,20 @@ function appendAgentResponseCard(apiRes, fillRes) {
     reapplyBtn.className = "reapply-btn";
     reapplyBtn.textContent = "⚡ 現在の画面にもう一度反映する";
     reapplyBtn.addEventListener("click", async () => {
-      const latest = await scanActiveTab();
-      if (!latest.allowed || !latest.tabId) {
-        appendErrorCard("許可対象外のサイトのため再反映をブロックしました。");
-        return;
+      try {
+        const latest = await scanActiveTab();
+        if (!latest.allowed || latest.scanError || !latest.tabId) {
+          appendErrorCard("現在のタブには反映できません。許可対象の業務アプリ画面を確認してください。");
+          return;
+        }
+        await sendMessageToActiveTab(latest.tabId, {
+          type: "APPLY_VALUES",
+          fieldValues: apiRes.fieldValues,
+        });
+        await scanActiveTab();
+      } catch (err) {
+        appendErrorCard(err.message || String(err));
       }
-      await sendMessageToActiveTab(latest.tabId, {
-        type: "APPLY_VALUES",
-        fieldValues: apiRes.fieldValues,
-      });
     });
     card.appendChild(reapplyBtn);
   }
@@ -411,7 +669,7 @@ function appendAgentResponseCard(apiRes, fillRes) {
 
 async function handleSubmitPrompt(userText) {
   const trimmed = userText.trim();
-  if (!trimmed) return;
+  if (!trimmed && pendingAttachments.length === 0) return;
 
   const selectedAgent = agentSelect.value;
   if (!selectedAgent) {
@@ -432,10 +690,18 @@ async function handleSubmitPrompt(userText) {
     return;
   }
 
-  appendUserBubble(trimmed);
+  const bubbleAttachments = [...pendingAttachments];
+  const attachmentsPayload = pendingAttachments.map(({ filename, contentType, dataBase64 }) => ({
+    filename,
+    contentType,
+    dataBase64,
+  }));
+
+  appendUserBubble(trimmed, bubbleAttachments);
   promptInput.value = "";
+  pendingAttachments = [];
   isSubmitting = true;
-  updateComposerAvailability();
+  renderAttachmentList();
 
   const loadingEl = appendLoadingCard(selectedAgent);
   const convKey = getConvKey();
@@ -452,6 +718,7 @@ async function handleSubmitPrompt(userText) {
         currentDate: getLocalDatePayload(),
         pageContext: scan.pageContext,
         formFields: scan.formFields,
+        attachments: attachmentsPayload,
       }),
     });
 
@@ -531,10 +798,62 @@ rescanBtn.addEventListener("click", () => scanActiveTab());
 
 resetConvBtn.addEventListener("click", () => {
   conversationMap.clear();
+  pendingAttachments = [];
+  renderAttachmentList();
   chatContainer
     .querySelectorAll(".msg-user, .msg-agent, .error-card, .loading-card")
     .forEach((el) => el.remove());
   updateConvBadge();
+});
+
+attachFileBtn.addEventListener("click", () => {
+  if (!currentScan.allowed || isSubmitting) return;
+  fileInput.click();
+});
+
+fileInput.addEventListener("change", async () => {
+  if (fileInput.files?.length) {
+    await addAttachmentFiles(fileInput.files);
+  }
+  fileInput.value = "";
+});
+
+window.addEventListener("dragover", (e) => {
+  if (e.dataTransfer?.types?.includes("Files")) {
+    e.preventDefault();
+    if (currentScan.allowed && !isSubmitting) {
+      composerFooter.classList.add("drag-over");
+    }
+  }
+});
+
+window.addEventListener("dragleave", (e) => {
+  if (!e.relatedTarget) {
+    composerFooter.classList.remove("drag-over");
+  }
+});
+
+window.addEventListener("drop", async (e) => {
+  if (!e.dataTransfer?.files?.length) return;
+  e.preventDefault();
+  composerFooter.classList.remove("drag-over");
+  if (!currentScan.allowed) {
+    appendErrorCard(
+      "許可対象外のサイトではファイルを添付できません。許可された業務アプリのタブを開いてください。"
+    );
+    return;
+  }
+  if (isSubmitting) return;
+  await addAttachmentFiles(e.dataTransfer.files);
+});
+
+promptInput.addEventListener("paste", async (e) => {
+  const fileItems = Array.from(e.clipboardData?.items || []).filter((it) => it.kind === "file");
+  if (fileItems.length === 0) return;
+  e.preventDefault();
+  if (!currentScan.allowed || isSubmitting) return;
+  const files = fileItems.map((it) => it.getAsFile()).filter(Boolean);
+  await addAttachmentFiles(files);
 });
 
 chatForm.addEventListener("submit", (e) => {
@@ -561,9 +880,9 @@ chrome.tabs.onActivated.addListener(() => {
   setTimeout(scanActiveTab, 120);
 });
 
-chrome.tabs.onUpdated.addListener((_tabId, changeInfo) => {
-  if (changeInfo.url || changeInfo.status === "complete") {
-    setTimeout(scanActiveTab, 150);
+chrome.tabs.onUpdated.addListener((_tabId, changeInfo, tab) => {
+  if (tab?.active && changeInfo.status === "complete") {
+    setTimeout(scanActiveTab, 120);
   }
 });
 

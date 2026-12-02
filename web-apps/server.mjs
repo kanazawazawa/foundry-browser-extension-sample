@@ -75,19 +75,19 @@ function createPortalServer() {
     <div class="card sakura">
       <span class="tag">パターン① モダンSaaS風Webアプリ</span>
       <h2>株式会社さくらテック「Sakura Expense」</h2>
-      <p>品川本社・EX予約法人カード・距離別日当・直前申請フラグなどを備えたクラウド型申請フォーム。<br/>対象エージェント: <code>expense-agent-sakura</code></p>
+      <p>地域・役職別の日当／宿泊上限（実費上限方式）・EX予約対象路線判定・目的別予算コード・直前申請ルールを備えたクラウド型申請フォーム。<br/>対象エージェント: <code>expense-agent-sakura</code></p>
       <div class="btns">
         <a class="btn primary" href="http://localhost:3001" target="_blank" rel="noopener noreferrer">Sakura Expense を開く (Port 3001)</a>
-        <a class="btn secondary" href="/manuals/sakura-tech-expense-manual.html" target="_blank" rel="noopener noreferrer">A社 規定マニュアル (HTML)</a>
+        <a class="btn secondary" href="/manuals/sakura-tech-expense-manual.html" target="_blank" rel="noopener noreferrer">A社 国内旅費規程 (HTML)</a>
       </div>
     </div>
     <div class="card yamato">
       <span class="tag">パターン② レガシー基幹ERP風Webアプリ</span>
       <h2>大和重工ロジスティクス「J-Keihi」</h2>
-      <p>伝票種別・勘定科目・原価部門コード・宿泊定額制・5万円閾値の決裁ルート判定を備えた基幹伝票画面。<br/>対象エージェント: <code>expense-agent-yamato</code></p>
+      <p>伝票種別・勘定科目・原価部門・全47都道府県コード・距離区分別日当・宿泊定額支給制・金額閾値の決裁ルート判定を備えた基幹伝票画面。<br/>対象エージェント: <code>expense-agent-yamato</code></p>
       <div class="btns">
         <a class="btn primary" href="http://localhost:3002" target="_blank" rel="noopener noreferrer">J-Keihi 基幹システムを開く (Port 3002)</a>
-        <a class="btn secondary" href="/manuals/yamato-jkeihi-travel-manual.html" target="_blank" rel="noopener noreferrer">B社 規定マニュアル (HTML)</a>
+        <a class="btn secondary" href="/manuals/yamato-jkeihi-travel-manual.html" target="_blank" rel="noopener noreferrer">B社 内国旅費規程・起票手引 (HTML)</a>
       </div>
     </div>
   </div>

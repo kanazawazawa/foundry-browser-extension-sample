@@ -179,7 +179,7 @@
   </div>
   <div class="subbar">
     <span>メニュー ＞ 経理・旅費管理 ＞ 国内旅費事前伺・仮払伝票入力</span>
-    <span>適用規程：<a href="/manual" target="_blank" rel="noopener noreferrer" style="color:#fde047;font-weight:700;">YHI-KEIRI-MAN-088（入力標準手引を開く）</a></span>
+    <span>適用規程：<a href="/manual" target="_blank" rel="noopener noreferrer" style="color:#fde047;font-weight:700;">YHI-KEIRI-MAN-090（内国旅費規程・起票手引を開く）</a></span>
   </div>
 
   <div class="wrapper">
@@ -207,27 +207,70 @@
               <td>
                 <select id="JKH_KANJO_KAMOKU" name="JKH_KANJO_KAMOKU" required>
                   <option value="">▼選択</option>
-                  <option value="6120">6120: 旅費交通費・遠隔地</option>
-                  <option value="6125">6125: 市内交通費</option>
-                  <option value="6180">6180: 会議研修費</option>
+                  <option value="6120">6120: 旅費交通費（出張旅費）</option>
+                  <option value="6125">6125: 近距離・市内交通費</option>
+                  <option value="6180">6180: 教育研修・セミナー参加費</option>
+                  <option value="6190">6190: 会議・顧客招聘関連旅費</option>
                 </select>
               </td>
             </tr>
             <tr>
               <th>原価部門コード<span class="req-mark">必須</span><span class="code-hint">JKH_COST_CENTER</span></th>
               <td>
-                <input type="text" id="JKH_COST_CENTER" name="JKH_COST_CENTER" required placeholder="例: CC-8810-TYO" />
+                <input type="text" id="JKH_COST_CENTER" name="JKH_COST_CENTER" required placeholder="規程の原価部門コードを入力" />
               </td>
               <th>出張先都道府県<span class="req-mark">必須</span><span class="code-hint">JKH_DEST_PREF</span></th>
               <td>
                 <select id="JKH_DEST_PREF" name="JKH_DEST_PREF" required>
                   <option value="">▼選択</option>
                   <option value="01">01: 北海道</option>
+                  <option value="02">02: 青森県</option>
+                  <option value="03">03: 岩手県</option>
+                  <option value="04">04: 宮城県</option>
+                  <option value="05">05: 秋田県</option>
+                  <option value="06">06: 山形県</option>
+                  <option value="07">07: 福島県</option>
+                  <option value="08">08: 茨城県</option>
+                  <option value="09">09: 栃木県</option>
+                  <option value="10">10: 群馬県</option>
+                  <option value="11">11: 埼玉県</option>
+                  <option value="12">12: 千葉県</option>
                   <option value="13">13: 東京都</option>
+                  <option value="14">14: 神奈川県</option>
+                  <option value="15">15: 新潟県</option>
+                  <option value="16">16: 富山県</option>
+                  <option value="17">17: 石川県</option>
+                  <option value="18">18: 福井県</option>
+                  <option value="19">19: 山梨県</option>
+                  <option value="20">20: 長野県</option>
+                  <option value="21">21: 岐阜県</option>
+                  <option value="22">22: 静岡県</option>
                   <option value="23">23: 愛知県</option>
+                  <option value="24">24: 三重県</option>
+                  <option value="25">25: 滋賀県</option>
+                  <option value="26">26: 京都府</option>
                   <option value="27">27: 大阪府</option>
+                  <option value="28">28: 兵庫県</option>
+                  <option value="29">29: 奈良県</option>
+                  <option value="30">30: 和歌山県</option>
+                  <option value="31">31: 鳥取県</option>
+                  <option value="32">32: 島根県</option>
+                  <option value="33">33: 岡山県</option>
+                  <option value="34">34: 広島県</option>
+                  <option value="35">35: 山口県</option>
+                  <option value="36">36: 徳島県</option>
+                  <option value="37">37: 香川県</option>
+                  <option value="38">38: 愛媛県</option>
+                  <option value="39">39: 高知県</option>
                   <option value="40">40: 福岡県</option>
-                  <option value="99">99: その他</option>
+                  <option value="41">41: 佐賀県</option>
+                  <option value="42">42: 長崎県</option>
+                  <option value="43">43: 熊本県</option>
+                  <option value="44">44: 大分県</option>
+                  <option value="45">45: 宮崎県</option>
+                  <option value="46">46: 鹿児島県</option>
+                  <option value="47">47: 沖縄県</option>
+                  <option value="99">99: 海外渡航</option>
                 </select>
               </td>
             </tr>
@@ -242,38 +285,38 @@
               </td>
             </tr>
             <tr>
-              <th>用務先拠点・行先詳細<span class="req-mark">必須</span><span class="code-hint">JKH_DEST_DETAIL</span></th>
+              <th>訪問先・出張先詳細<span class="req-mark">必須</span><span class="code-hint">JKH_DEST_DETAIL</span></th>
               <td>
-                <input type="text" id="JKH_DEST_DETAIL" name="JKH_DEST_DETAIL" required placeholder="例: 大阪製造所（淀川区・新大阪）" />
+                <input type="text" id="JKH_DEST_DETAIL" name="JKH_DEST_DETAIL" required placeholder="訪問都市・顧客名・工場／拠点名など" />
               </td>
-              <th>乗車・搭乗区間表記<span class="req-mark">必須</span><span class="code-hint">JKH_ROUTE_TEXT</span></th>
+              <th>利用交通機関・区間<span class="req-mark">必須</span><span class="code-hint">JKH_ROUTE_TEXT</span></th>
               <td>
-                <input type="text" id="JKH_ROUTE_TEXT" name="JKH_ROUTE_TEXT" required placeholder="例: 東京駅 ⇔ 新大阪駅（東海道新幹線・のぞみ指定席）" />
+                <input type="text" id="JKH_ROUTE_TEXT" name="JKH_ROUTE_TEXT" required placeholder="発着駅／空港および利用路線" />
               </td>
             </tr>
             <tr>
               <th>手配区分<span class="req-mark">必須</span><span class="code-hint">JKH_TICKET_CLASS</span></th>
               <td colspan="3">
                 <div class="radio-inline" role="radiogroup" aria-label="手配区分">
-                  <label><input type="radio" name="JKH_TICKET_CLASS" value="CORP_AGENCY" /> 指定旅行代理店・日本ツーリスト手配 (CORP_AGENCY)</label>
-                  <label><input type="radio" name="JKH_TICKET_CLASS" value="SMART_EX_BIZ" /> JR東海スマートEXビズ手配 (SMART_EX_BIZ)</label>
+                  <label><input type="radio" name="JKH_TICKET_CLASS" value="CORP_AGENCY" /> 法人契約旅行代理店手配 (CORP_AGENCY)</label>
+                  <label><input type="radio" name="JKH_TICKET_CLASS" value="SMART_EX_BIZ" /> 法人スマートEX／EX予約手配 (SMART_EX_BIZ)</label>
                   <label><input type="radio" name="JKH_TICKET_CLASS" value="SELF_PAY" /> 本人立替精算 (SELF_PAY)</label>
                 </div>
               </td>
             </tr>
             <tr>
-              <th>法人契約往復交通費（円）<span class="req-mark">必須</span><span class="code-hint">JKH_TRANS_AMT</span></th>
+              <th>往復交通費概算（円）<span class="req-mark">必須</span><span class="code-hint">JKH_TRANS_AMT</span></th>
               <td>
-                <input type="number" id="JKH_TRANS_AMT" name="JKH_TRANS_AMT" min="0" required placeholder="0" />
+                <input type="number" id="JKH_TRANS_AMT" name="JKH_TRANS_AMT" min="0" step="1" required placeholder="0" />
               </td>
-              <th>日当ランク区分<span class="req-mark">必須</span><span class="code-hint">JKH_PER_DIEM_CLASS</span></th>
+              <th>日当区分<span class="req-mark">必須</span><span class="code-hint">JKH_PER_DIEM_CLASS</span></th>
               <td>
                 <select id="JKH_PER_DIEM_CLASS" name="JKH_PER_DIEM_CLASS" required>
                   <option value="">▼選択</option>
-                  <option value="RANK_S">RANK_S: S区分・管理職（6,000円/日）</option>
-                  <option value="RANK_A">RANK_A: A区分・一般社員広域（4,200円/日）</option>
-                  <option value="RANK_B">RANK_B: B区分・近郊広域（2,600円/日）</option>
-                  <option value="NONE">NONE: 日当対象外</option>
+                  <option value="RANK_S">RANK_S: 管理職・役員（6,000円/日）</option>
+                  <option value="RANK_A">RANK_A: 一般社員・遠距離300km以上（4,200円/日）</option>
+                  <option value="RANK_B">RANK_B: 一般社員・中距離100〜300km未満（2,800円/日）</option>
+                  <option value="NONE">NONE: 日当対象外（100km未満等）</option>
                 </select>
               </td>
             </tr>
